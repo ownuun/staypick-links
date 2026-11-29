@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>스테이픽 감성숙소 | 영상 속 숙소 보물창고</title>
+  <meta name="description" content="영상 속 국내·해외 감성 숙소 & 럭셔리 리조트 최저가 링크 모음" />
+  <style>
+    :root {
+      --bg: #0f131b;
+      --card: #181e2a;
+      --card-hover: #202838;
+      --border: #263044;
+      --text: #f3f6fb;
+      --muted: #98a4b8;
+      --gold: #e5c07b;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1b2436 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 28px 16px 48px; }
+    .header { text-align: center; margin-bottom: 22px; }
+    .avatar {
+      width: 78px; height: 78px; border-radius: 50%; margin: 0 auto 12px;
+      background: linear-gradient(135deg, #1b2438, #0f172a);
+      border: 2px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .brand { font-size: 20px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.3px; }
+    .sub { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.5; }
+    .search-box {
+      position: sticky; top: 10px; z-index: 10;
+      margin: 18px 0 12px;
+    }
+    .search-box input {
+      width: 100%; padding: 13px 16px; border-radius: 14px;
+      border: 1px solid var(--border); background: rgba(24, 30, 42, 0.94);
+      backdrop-filter: blur(8px);
+      color: var(--text); font-size: 14px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--gold); }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+    .tab {
+      flex: 0 0 auto; padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--gold); color: #11151d; border-color: var(--gold); }
+    .list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      display: block; text-decoration: none; color: inherit;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 15px 16px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { background: var(--card-hover); border-color: var(--gold); transform: translateY(-1px); }
+    .card.disabled { opacity: 0.65; pointer-events: none; }
+    .row-top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .badge-no {
+      background: var(--gold); color: #11151d;
+      font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    }
+    .badge-region {
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    }
+    .badge-tag { font-size: 11px; color: var(--muted); }
+    .title { font-size: 15px; font-weight: 800; line-height: 1.4; margin: 0 0 5px; }
+    .desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin: 0 0 10px; }
+    .cta {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12.5px; font-weight: 700; color: var(--gold);
+    }
+    .empty { text-align: center; color: var(--muted); padding: 36px 0; font-size: 14px; }
+    .notice {
+      margin-top: 28px; padding: 14px; border-radius: 12px;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      font-size: 11.5px; color: var(--muted); line-height: 1.55; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="avatar">🏨</div>
+      <h1 class="brand" id="brandName">스테이픽 감성숙소</h1>
+      <p class="sub" id="brandSub">영상 속 숙소 번호로 최저가를 바로 확인하세요 ✈️</p>
+    </div>
+
+    <div class="search-box">
+      <input id="q" type="search" placeholder="번호(예: 1번) 또는 지역(제주, 일본) 검색..." autocomplete="off" />
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <div class="list" id="list"></div>
+    <div class="notice" id="notice"></div>
+  </div>
+
+  <script>
+    let allItems = [];
+    let activeRegion = "전체";
+
+    function render() {
+      const q = (document.getElementById("q").value || "").trim().toLowerCase();
+      const filtered = allItems.filter(it => {
+        if (activeRegion !== "전체" && it.region !== activeRegion) return false;
+        if (!q) return true;
+        const hay = `${it.no}번 ${it.no} ${it.region} ${it.tag} ${it.title} ${it.desc}`.toLowerCase();
+        return hay.includes(q);
+      });
+      const el = document.getElementById("list");
+      if (!filtered.length) {
+        el.innerHTML = `<div class="empty">검색 결과가 없습니다.</div>`;
+        return;
+      }
+      el.innerHTML = filtered.map(it => {
+        const disabled = !it.url || it.status !== "active";
+        return `
+          <a class="card ${disabled ? "disabled" : ""}" href="${it.url || "#"}" target="_blank" rel="noopener noreferrer">
+            <div class="row-top">
+              <span class="badge-no">${it.no}번</span>
+              <span class="badge-region">${it.region}</span>
+              <span class="badge-tag">${it.tag}</span>
+            </div>
+            <div class="title">${it.title}</div>
+            <div class="desc">${it.desc}</div>
+            <div class="cta">${disabled ? "⏳ " + it.platform : "👉 " + it.platform + " →"}</div>
+          </a>`;
+      }).join("");
+    }
+
+    fetch("./stays.json?v=" + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById("brandName").textContent = data.brand.name;
+        document.getElementById("brandSub").textContent = data.brand.subtitle;
+        document.getElementById("notice").textContent = data.brand.notice;
+        allItems = data.items || [];
+
+        const regions = ["전체", ...new Set(allItems.map(i => i.region))];
+        const tabs = document.getElementById("tabs");
+        tabs.innerHTML = regions.map(r => `<button class="tab ${r === "전체" ? "active" : ""}" data-r="${r}">${r}</button>`).join("");
+        tabs.querySelectorAll(".tab").forEach(btn => {
+          btn.addEventListener("click", () => {
+            activeRegion = btn.dataset.r;
+            tabs.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === btn));
+            render();
+          });
+        });
+        document.getElementById("q").addEventListener("input", render);
+        render();
+      });
+  </script>
+</body>
+</html>
